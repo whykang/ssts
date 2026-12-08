@@ -8,6 +8,16 @@
 本文内嵌完整书籍源、电台直播与按日期/时间排序的回听源、搜索验证和增量更新示例。
 MCP 获取指南即可读取全部代码，无需访问本地仓库文件。
 
+## 6.0 电子书插件说明
+
+Android / 插件版 iOS 6.0 已支持电子书插件。本文后半部分提供远程 EPUB、网页逐章朗读、原文获取、全本下载与离线朗读的完整接口和示例。App Store iOS 版不能导入外部插件；电子书扩展需要目标客户端支持，不能仅凭 ZIP 格式通用就认定 Windows 或 TV 支持朗读。
+
+- **远程 EPUB**：实现 `ebook(bookUrl)` 返回 EPUB 下载信息，由宿主负责下载、分章、原文与朗读。
+- **网页电子书**：提供目录、章节正文及 `audio('text:' + episodeUrl)` 原文分支；先注册源，再添加 `ebook` 能力标记，避免触发远程 EPUB 适配器。
+- **参考插件包**：[ebook.zip（9 个书源）](https://gitee.com/whykan/ssxz/raw/master/ebook.zip)。在插件页从网址导入：`https://gitee.com/whykan/ssxz/raw/master/ebook.zip`。
+
+参考包不代表全部网站在所有网络都能使用。目录、正文与分页必须按网站实际页面验证；HTTP 403 或区域限制不等同于人机验证。
+
 ## 1. 插件包结构
 
 ```
@@ -449,6 +459,8 @@ var GuideVerifiedSearch = (function () {
 明确解析到本次关键词的书籍结果再返回；即使页面残留验证码控件，也可接受这些真实结果。
 没有确定结果时返回 `null`，由宿主保留验证页或处理用户的手动完成操作，插件不发起循环搜索。
 
+验证页已经显示结果时，应优先实现 `searchVerificationResult` 直接读取当前 HTML，避免再次搜索丢失浏览器验证状态或触发搜索间隔。按实际 DOM 分别提取书名和书籍链接：封面链接可能没有文字，卡片的首个链接也可能是分类或作者，不能把它们当作书籍详情地址。结果解析需校验站点、搜索路径和当前关键词，并过滤外站链接和重复书籍。网站返回“当前区域禁止访问”等 HTTP 403 时，应明确提示访问限制，不要提供无效的验证码入口或反复重试。
+
 ## 6. 章节很多的书
 
 ### 分页章节
@@ -597,3 +609,153 @@ at(json, 'data.pageQuery');                  // 任意节点，不存在返回 n
 
 工具结果的 `value.base64` 解码后是 ZIP。安装需要应用允许远程安装；测试调用不等于播放验证。
 草稿偏好与正式插件隔离，每次 `plugin_test` 都重新加载草稿，不要依赖上一次测试留下的全局变量。
+
+## 远程 EPUB 电子书（可选能力，安卓 / iOS / Mac 新版）
+
+远程 EPUB 扩展目前只在支持此接口的安卓、iOS 和 Mac 版本中实现，Windows 和 TV 暂不支持这项扩展。普通音频插件接口不变。不要把 EPUB 下载链接作为音频地址返回。
+
+电子书源实现 `ebook(bookUrl)`，宿主会自动生成 `bookDetail(..., true, ...)` 的章节和 `audio(episodeUrl)` 朗读接口；插件的 `bookDetail(bookUrl, false, ...)` 仍用于补充封面、简介等信息。首次打开目录时下载整本 EPUB，按阅读顺序分章；章节标识由书籍地址和章节序号生成，播放进度沿用现有保存与同步机制。下载后缓存保存在设备本地，再次打开目录和播放优先使用缓存，不重新请求下载链接。EPUB 文件本身不参与云同步。
+
+```js
+var source = {
+  id: 'my-remote-epub-source',
+  name: '远程 EPUB 示例',
+  config: [{type: 'text', key: 'baseUrl', label: '站点地址', default: ''}],
+  search: function (keywords, page) {
+    var base = String(this.host.getPref('baseUrl') || '').replace(/\/+$/, '');
+    return {books: [{title: '示例书籍', bookUrl: base + '/books/123'}], totalPage: 1};
+  },
+  bookDetail: function (bookUrl) {
+    return {title: '示例书籍', author: '作者', intro: '简介', coverUrl: ''};
+  },
+  ebook: function (bookUrl) {
+    // 按目标网站实际页面 / API 解析正常可访问的 EPUB 下载入口。
+    var base = String(this.host.getPref('baseUrl') || '').replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(base)) throw new Error('请先填写站点地址');
+    return {format: 'epub', url: base + '/files/123.epub', headers: {Referer: bookUrl}};
+  }
+};
+registerSource(source);
+```
+
+`ebook()` 只解析下载信息，不自行下载、不解压文件，也不合成语音。宿主负责请求头与当前源的登录会话、下载校验、分章和按句朗读。可通过 `audio('text:' + episodeUrl)` 获取章节原文。不要改写宿主生成的章节地址。
+
+单文件上限 32 MB，解压内容上限 64 MB；目前拒绝包含加密资源描述的 EPUB。不支持 PDF、图片扫描件和 DRM 解密。下载失败不会写入正式缓存，可以重新尝试。测试时分别检查搜索、目录、原文、朗读、切章、拖动和重启恢复进度；MCP `plugin_test(audio)` 只证明解析结果，不能替代实际播放测试。
+
+## 网页电子书逐章朗读（安卓 / iOS / Mac 新版）
+
+网页电子书直接读取章节正文，不需要先生成或下载 EPUB。插件负责搜索、书籍信息、完整目录和正文提取，宿主负责文字保存与按句合成。以下示例不绑定任何网站：使用前通过源设置填写站点地址，并按目标页面调整路径和选择器。
+
+当前宿主用 `ebook` 方法识别电子书源。**网页源必须先注册，再添加 `ebook` 能力标记**，以保留自己实现的目录和朗读方法。不要在注册对象中预先声明这个标记；否则会触发前一节的远程 EPUB 适配器，接管 `bookDetail` 和 `audio`。网页源的标记不负责下载，也不应由插件主动调用。
+
+```js
+// GUIDE_EXAMPLE: web-ebook
+(function () {
+  function base(host) {
+    var value = String(host.getPref('baseUrl') || '').replace(/\/+$/, '');
+    if (!/^https?:\/\//i.test(value)) throw new Error('请先在源设置中填写站点地址');
+    return value;
+  }
+  function listBooks(doc) {
+    return doc.select('.book-list .book').map(function (item) {
+      var link = item.first('a.book-title[href]');
+      return {
+        title: link.text(), bookUrl: link.absUrl('href'),
+        author: item.first('.author').text(),
+        coverUrl: item.first('img.cover').absUrl('src')
+      };
+    }).filter(function (book) { return book.title && book.bookUrl; });
+  }
+  var source = {
+    id: 'guide-web-ebook', // 发布后固定不变，确保书架和进度仍能匹配。
+    name: '网页电子书示例',
+    group: '电子书',
+    config: [{type: 'text', key: 'baseUrl', label: '站点地址', default: ''}],
+    categoryMenus: function () {
+      return [{title: '分类', tabs: [{title: '最新', url: base(this.host) + '/books'}]}];
+    },
+    categoryPage: function (url) {
+      var doc = this.host.getHtml(url), next = doc.first('a[rel=next]');
+      return {books: listBooks(doc), nextUrl: next.exists() ? next.absUrl('href') : null};
+    },
+    search: function (keywords, page) {
+      var url = base(this.host) + '/search?q=' + encodeURIComponent(keywords) + '&page=' + (page || 1);
+      var doc = this.host.getHtml(url);
+      return {books: listBooks(doc), totalPage: doc.first('a[rel=next]').exists() ? (page || 1) + 1 : (page || 1)};
+    },
+    bookDetail: function (bookUrl, loadEpisodes, loadFullPages) {
+      var doc = this.host.getHtml(bookUrl);
+      var result = {
+        title: doc.first('h1.book-title').text(),
+        author: doc.first('.author').text(),
+        coverUrl: doc.first('img.cover').absUrl('src'),
+        intro: doc.first('.intro').text(),
+        status: doc.first('.status').text(), episodes: []
+      };
+      if (loadEpisodes === false) return result;
+      // 本示例假设目录在同一页完整展示。分页站点必须补齐目录翻页逻辑。
+      var seen = {};
+      doc.select('#chapters a[href]').forEach(function (link) {
+        var url = link.absUrl('href'), title = link.text();
+        if (!url || !title || seen[url]) return;
+        seen[url] = true;
+        result.episodes.push({title: title, url: url});
+      });
+      if (!result.episodes.length) throw new Error('没有读取到章节目录');
+      return result;
+    },
+    audio: function (episodeUrl) {
+      var textOnly = String(episodeUrl).indexOf('text:') === 0;
+      var url = String(episodeUrl).replace(/^text:/, '');
+      var content = this.host.getHtml(url).first('.chapter-content');
+      if (!content.exists()) throw new Error('没有读取到章节正文');
+      var html = content.html()
+        .replace(/<(script|style|iframe)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+        .replace(/<\/?(?:p|div|section)\b[^>]*>|<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '');
+      var text = this.host.htmlDecode(html).replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!text) throw new Error('这一章没有可朗读文字');
+      // 查看原文和下载时只取文字，不调用语音合成。
+      if (textOnly) return text;
+      if (!this.host.speak) throw new Error('当前宿主不支持电子书朗读');
+      return this.host.speak(text);
+    }
+  };
+  registerSource(source);
+  // 注册后才添加标记，避免触发远程 EPUB 适配器。
+  source.ebook = function () { throw new Error('此源按网页章节朗读，不提供 EPUB 下载'); };
+})();
+```
+
+接口要求：
+
+- `bookDetail(bookUrl, false, ...)` 只返回书籍信息，不读取章节正文。返回完整目录时保留网站的阅读顺序、去重，并使用稳定的章节 URL。
+- 分页目录不能把第一页当成全本。`loadFullPages === true` 时必须读取所有目录页；支持分批目录的源还应按前文约定声明 `multipleEpisodePages`。
+- `audio(episodeUrl)` 返回 `host.speak(text)` 生成的本机朗读请求地址。该地址不是远程音频链接，不要再发 HTTP 请求去下载它。
+- `audio('text:' + episodeUrl)` 必须直接返回对应章节的完整文字，不生成语音、不改变章节地址。全本下载和原文阅读都依赖这个分支。
+- 正文提取要保留段落，去除脚本、广告和导航；不能把整页菜单一起交给朗读。不要在原文分支提前套用宿主的朗读净化或发音替换规则。
+- `host.speak(text)` 的合成由宿主管理，使用用户当前的朗读引擎、声音、语速、净化和发音词典。插件不需要实现播放器、进度保存或下载队列。
+
+## 电子书全本下载与离线朗读
+
+安卓、iOS 和 Mac 的电子书详情页在右上角菜单保留一个全本下载入口，显示已下载章数 / 总章数，并提供整本暂停、继续和重试。电子书不提供单章或区间下载入口；普通音频源的下载方式不变。本地 TXT / EPUB 已经在设备上，无需重复下载。
+
+宿主读取完整目录后，逐章调用 `audio('text:' + episodeUrl)`，将 UTF-8 章节文字保存到应用内部的正式下载目录和下载索引。保存的是文字，不是预先合成好的整本音频；离线播放时读取本地文字，再按当前朗读设置合成。已完成的章节会跳过，暂停或失败后可以从全本入口继续或重试，不必重新下载已保存的章节。
+
+下载的正文与书籍目录保留在本机，应用重启后仍可使用，离线原文阅读也优先读取这些文字。章节文字不属于会自动清理的音频预缓存；播放器进度继续使用原有保存和同步机制。正文下载本身不会随云同步上传。
+
+远程 EPUB 在首次读取目录时已经缓存整本 EPUB，这与详情页的全本下载状态是两件事：全本下载入口会把 EPUB 的各章文字纳入正式下载管理。网页源则在播放某章时按需取正文，只有用户全本下载或开启自动下载后才把整本正文加入下载管理。
+
+## 电子书自动下载开关
+
+设置路径：**设置 → 电子书朗读 → 自动下载全本**，默认关闭。
+
+- 关闭时，播放网页电子书只按需读取章节，不自动下载全本；远程 EPUB 为解析目录所需的整本文件缓存仍会发生。
+- 开启时，开始播放电子书后，宿主调用 `bookDetail(bookUrl, true, true)` 获取完整目录，再加入全本章节文字下载队列。打开详情页或仅浏览分类不会触发自动下载。
+- 已全部下载的书、本地电子书不会重复下载；已有下载任务、用户暂停或失败的任务不会因为切章而自动恢复。同一运行期间，同一本书只尝试发起一次自动下载，避免播放回调反复排队。
+- 关闭开关后不再发起新的自动下载；已加入的队列不会因此取消，可在右上角菜单暂停或在下载管理中处理。
+
+这是宿主的全局设置，随应用设置保存，不是插件的 `host.getPref` / `host.setPref` 配置项。插件不要自行实现这个开关，也不要在 `audio()` 或播放状态回调中遍历全书、重复请求正文或偷偷预合成语音。插件只需正确提供完整目录、原文分支和朗读分支。
+
+验证时至少覆盖：目录顺序与分页、原文去标签、朗读请求、全本入队、失败重试、暂停后不自动恢复、断网原文与朗读、拖动及切章恢复、重启后继续使用下载，以及自动下载默认关闭和开启后的触发。MCP 的 `plugin_test(audio)` 只验证解析返回值；如草稿宿主缺少朗读或下载接口，应在实际应用安装后验证，不能据此判断网站正文不可用。
