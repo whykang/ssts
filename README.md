@@ -5,39 +5,59 @@
 
 > **安卓版和 iOS 版**在这里下载：[whykang/ssts--Android](https://github.com/whykang/ssts--Android)（插件和电脑版通用）
 
-## 下载
+## 下载（6.0）
 
-Windows 和 Mac 最新版本：**v5.6**（[全部版本和更新说明](https://github.com/whykang/ssts/releases)）
+Windows 和 Mac 最新版本：**v6.0**（[6.0 发布页](https://github.com/whykang/ssts/releases/tag/v6.0) · [历史版本](https://github.com/whykang/ssts/releases)）
 
-| 文件 | 适用 |
-|---|---|
-| [ssts-mac-5.6.dmg](https://github.com/whykang/ssts/releases/download/v5.6/ssts-mac-5.6.dmg) | Mac 版 5.6（Apple 芯片和 Intel 通用，macOS 14.6 及以上） |
-| [Sources-v5.6.zip](https://github.com/whykang/ssts/releases/download/v5.6/Sources-v5.6.zip) | 听书源插件 5.6（38 个源，Android / iOS / Mac / Windows 四端通用） |
-| [ssts-5.6.0-win-x64.zip](https://github.com/whykang/ssts/releases/download/v5.6/ssts-5.6.0-win-x64.zip) | Windows 版 5.6：绝大多数电脑（64 位 Windows 10 / 11） |
-| [ssts-5.6.0-win-x86.zip](https://github.com/whykang/ssts/releases/download/v5.6/ssts-5.6.0-win-x86.zip) | Windows 版 5.6：32 位旧电脑 |
-| [ssts-5.6.0-win-arm64.zip](https://github.com/whykang/ssts/releases/download/v5.6/ssts-5.6.0-win-arm64.zip) | Windows 版 5.6：ARM 笔记本 |
+| 文件 | 适用平台 |
+| --- | --- |
+| [ssts-6.0.0-win-x64.zip](https://github.com/whykang/ssts/releases/download/v6.0/ssts-6.0.0-win-x64.zip) | Windows x64：常见 Intel / AMD 64 位电脑 |
+| [ssts-6.0.0-win-x86.zip](https://github.com/whykang/ssts/releases/download/v6.0/ssts-6.0.0-win-x86.zip) | Windows x86：32 位电脑 |
+| [ssts-6.0.0-win-arm64.zip](https://github.com/whykang/ssts/releases/download/v6.0/ssts-6.0.0-win-arm64.zip) | Windows ARM64：ARM 电脑 |
+| [ssts-mac-6.0.dmg](https://github.com/whykang/ssts/releases/download/v6.0/ssts-mac-6.0.dmg) | Mac 通用版：Apple 芯片和 Intel，macOS 14.6 及以上 |
 
-1. Windows：下载程序，解压后直接运行“随身听书.exe”，不需要安装其它东西。
-   Mac：打开 dmg，把“随身听书”拖进“应用程序”；第一次打开如果被系统拦住，在“系统设置 → 隐私与安全性”里点“仍要打开”。
-2. 程序本身不带任何听书源：下载上面的插件包（不用解压），在程序的“插件”页点“导入”选择它，或者直接把它拖进“插件”页。
-   也可以在“插件”页从网址导入：`https://gitee.com/whykan/ssxz/raw/master/Sources-v5.6.zip`
+1. **Windows**：按电脑架构下载 ZIP，解压后运行“随身听书.exe”，无需另装 .NET。
+2. **Mac**：打开 DMG，将“随身听书”拖入“应用程序”。
 
-## 近期更新
+### 插件下载与导入
 
-- 新增 MCP 插件开发：通过局域网或本机连接 AI，创建草稿、校验、测试、安装、备份恢复和导出 ZIP；内置四端通用 JavaScript 插件开发指南，包含完整书籍源、电台回听日期与时间分组、搜索验证和增量更新示例。
-- 插件云同步支持安装、更新和删除，默认关闭。同名插件保留高版本，删除记录防止旧设备重新上传已删除插件；手动重新导入可恢复同步，变更记录按 WebDAV 账号隔离。
-- 手动搜索或本地选择的封面参加云同步，支持恢复来源封面；改进网盘新增封面图片的读取与鉴权，保留用户手动选择。
-- 支持逐集精确进度与“已听完”状态同步；目录显示每集收听状态，已听完章节可从头重听，书签保持精确跳转。
-- 自动续播下一集从头播放，手动选集恢复各集保存的进度。
-- 支持 WMA 播放、拖动和断点恢复，改进换集及低采样率音频兼容性。
-- 支持手动设置连载／完本状态；完本书优先读取目录缓存，仍可手动刷新。
-- 播放页支持查看目录、筛选、定位章节、切集和加入书架；广播回听按日期分组，直播单独显示。
-- 优化睡眠定时，增加 5 分钟预设、自定义小时和分钟，修复定时面板裁切与滚动问题。
-- 优化搜索验证，直接读取网页中的真实结果；无法识别时由用户手动完成并仅重搜一次，减少反复搜索。
-- 优化后台刷新、隐藏及锁屏时的进度保存，以及章节缓存并发写入。
-- 改进设置页布局、目录、书架状态与移出确认界面；播放页右上角可直接打开书籍详情。
+- **通用听书插件包 5.6**：[Sources-v5.6.zip](https://github.com/whykang/ssts/releases/download/v5.6/Sources-v5.6.zip)（38 个源，Android / iOS / Mac / Windows 通用）。
+- **ebook 电子书插件合集**：[ebook.zip](https://gitee.com/whykan/ssxz/raw/master/ebook.zip)（9 个书源供参考，Mac 6.0 支持；Windows / TV 暂不支持此电子书扩展）。
 
-[查看 v5.6 发布说明](https://github.com/whykang/ssts/releases/tag/v5.6)
+在“插件”页选择“从网址导入”，粘贴对应地址；也可下载 ZIP 后从文件导入，或拖入插件页。
+
+**通用听书插件直链：**
+
+```text
+https://gitee.com/whykan/ssxz/raw/master/Sources-v5.6.zip
+```
+
+**Mac 电子书插件直链：**
+
+```text
+https://gitee.com/whykan/ssxz/raw/master/ebook.zip
+```
+
+## 近期更新（6.0）
+
+### Windows
+
+- 提供 **x64 / x86 / ARM64** 三个 6.0 独立部署安装包，自带运行时，解压后运行。
+
+### Mac
+
+- 新增**网盘显示电子书**及**电子书插件支持**，可使用 ebook 合集中的 9 个参考书源。
+- 新增**单曲循环 / 列表循环**切换，每本书独立记忆，默认顺序播放，并支持云同步。
+- 新增**详细听书统计页面**，支持按书排行、24 小时时段、星期分布、连续打卡与 12 周热力图，修复热力图星期标签对齐。
+- 新增**首次预缓存延迟**设置，默认播放满 2 分钟后开始；试听选书时不立刻下载，也不误删旧缓存。
+- 补齐**本地文件与电子书多文件夹**支持，可添加、重命名、更换和移除文件夹。
+- 新增**书架书籍信息编辑**，支持修改书名、作者和演播。
+- 修复**本地音频与网盘章节排序错乱**，支持中文数字、全角数字、上 / 中 / 下分集、去后缀与忽略大小写。
+- 修复**“已下载”列表不同步书架最新封面**的问题。
+- 修复**定时按集关闭**播完重开后仍从上一集重播的问题。
+- 优化**倍速滑块与刻度对齐**。
+
+[查看 v6.0 发布页](https://github.com/whykang/ssts/releases/tag/v6.0)
 
 ## 界面预览
 
@@ -63,7 +83,7 @@ Windows 和 Mac 最新版本：**v5.6**（[全部版本和更新说明](https://
 - **本地文件**：在“设置 → 本地文件”里开启并选择一个文件夹后，作为一个源出现；每个子文件夹是一本书，文件夹里的图片用作封面
 - 发现（分类浏览、无限滚动）、**聚合搜索**（多源并发，按源筛选，需要人机验证的网站可以在程序里完成验证）、书架（支持自己建分类）和最近播放；发现页可以在封面网格和带简介的列表之间切换
 - **听书源分组**：在“插件”页给源建分组、排序、折叠，搜索结果可以只看某个分组
-- **听书统计**：记录每天实际听了多久，在“设置”里看今天、近 7 天、累计和每天的柱状图
+- **听书统计**：记录每天实际听了多久，在“设置”里查看；Mac 6.0 支持按书排行、24 小时时段、星期分布、连续打卡与 12 周热力图
 - 播放：断点续播、自动下一集、倍速 0.5–3x、快进快退、暂停后自动回退几秒、定时关闭（按时间或按集数，可以设成每次播放或锁屏时自动开启）、打开程序后自动接着播、单书跳过片头片尾、章节倒序和筛选；点底部播放条可以展开播放页
 - 音频提取：直链 / HTML / JSON / 正则 / **WebView 渲染** / **WebView 嗅探**；本地代理统一附加 UA、Referer、Cookie，并支持拖动进度
 - 界面：浅色、深色、跟随系统，7 种主题色；自绘标题栏，Windows 11 下圆角；任务栏缩略图上有播放控制按钮和进度；关闭按钮可以设为收到右下角托盘，继续在后台播放
